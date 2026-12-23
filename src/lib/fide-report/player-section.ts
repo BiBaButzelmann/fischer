@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import invariant from "tiny-invariant";
 import { TableGenerator } from "../table-generator";
 import type { PlayerEntry, PlayerSectionData, Result } from "./types";
 import {
@@ -57,6 +58,14 @@ function generateGamesTable(
   }
 
   for (const player of playerSectionData) {
+    const resultColumnKeys = player.results.map((result) =>
+      getResultColumnKey(result, roundDates != null),
+    );
+    invariant(
+      new Set(resultColumnKeys).size === resultColumnKeys.length,
+      `Player ${player.startingPosition} has multiple games in the same column`,
+    );
+
     tableGenerator.addRowValues([
       { id: "dataId", data: "001" },
       { id: "startingPosition", data: player.startingPosition.toString() },
@@ -69,10 +78,8 @@ function generateGamesTable(
       { id: "birthDate", data: player.birthDate ?? "" },
       { id: "points", data: player.points.toFixed(1) },
       { id: "rank", data: player.rank.toString() },
-      ...player.results.map((result) => ({
-        id: getGameColumnIdentifier(
-          getResultColumnKey(result, roundDates != null),
-        ),
+      ...player.results.map((result, index) => ({
+        id: getGameColumnIdentifier(resultColumnKeys[index]),
         data: getStringRepresentationForResult(result),
       })),
     ]);

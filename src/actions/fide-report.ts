@@ -11,8 +11,14 @@ import {
   formatRefereeName,
 } from "@/lib/fide-report/format-fide-name";
 import { PlayerEntry } from "@/lib/fide-report/types";
+import { findParticipantWithSameDayGames } from "@/lib/fide-report/utils";
 import { calculateStandings } from "@/lib/standings";
-import { parseDateOnly, toDateOnly, toLocalDateTime } from "@/lib/date";
+import {
+  formatDateOnly,
+  parseDateOnly,
+  toDateOnly,
+  toLocalDateTime,
+} from "@/lib/date";
 import invariant from "tiny-invariant";
 import { getRefereeOfGroup } from "@/services/referee";
 import { getDsbPersonById } from "@/lib/dsb/wertungsportal";
@@ -81,6 +87,19 @@ export const generateFideReportFile = action(
 
       return !isWhiteParticipantDisabled && !isBlackParticipantDisabled;
     });
+
+    const sameDayGames = findParticipantWithSameDayGames(
+      gamesWithActiveParticipants,
+    );
+    if (sameDayGames != null) {
+      const entry = data.participants.find(
+        (p) => p.participant.id === sameDayGames.participantId,
+      );
+      invariant(entry, `Participant ${sameDayGames.participantId} not found`);
+      throw new ActionError(
+        `${getParticipantFullName(entry.participant)} hat mehrere Partien am ${formatDateOnly(sameDayGames.date)}. Bitte die Termine der Partien prüfen.`,
+      );
+    }
 
     const standings = calculateStandings(
       gamesWithActiveParticipants,

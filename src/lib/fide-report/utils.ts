@@ -14,9 +14,7 @@ export function getStringRepresentationForResult(result: Result) {
     return `0000 - ${result.result}`;
   }
 
-  const opponent = result.opponentStartingPosition
-    .toString()
-    .padStart(4, " ");
+  const opponent = result.opponentStartingPosition.toString().padStart(4, " ");
   const playerResult = getPlayerResult(result.result, result.pieceColor);
 
   return `${opponent} ${result.pieceColor} ${playerResult}`;
@@ -100,4 +98,28 @@ export function getGamesGroupedByScheduledDate(
   return Array.from(gamesByDate.entries()).sort((a, b) =>
     a[0].localeCompare(b[0]),
   );
+}
+
+export function findParticipantWithSameDayGames(
+  games: {
+    whiteParticipantId: number;
+    blackParticipantId: number;
+    matchday: { date: string };
+  }[],
+): { participantId: number; date: string } | undefined {
+  const seen = new Set<string>();
+
+  for (const game of games) {
+    const date = game.matchday.date;
+    for (const participantId of [
+      game.whiteParticipantId,
+      game.blackParticipantId,
+    ]) {
+      const key = `${participantId}:${date}`;
+      if (seen.has(key)) {
+        return { participantId, date };
+      }
+      seen.add(key);
+    }
+  }
 }
