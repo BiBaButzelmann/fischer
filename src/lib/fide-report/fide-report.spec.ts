@@ -5,6 +5,7 @@ import {
   PlayerSectionData,
   TournamentSectionData,
 } from "@/lib/fide-report/types";
+import { findParticipantWithSameDayGames } from "@/lib/fide-report/utils";
 import { DateTime } from "luxon";
 import { describe, expect, it } from "vitest";
 
@@ -27,6 +28,49 @@ describe("generateFideReport", () => {
     const report = generateFideReport(tournamentSectionData, playerSectionData);
 
     expect(report).toBe(expectedFideReport);
+  });
+
+  it("should reject a player with multiple games on the same day", () => {
+    const [player, ...others] = playerSectionData;
+    const playerWithSameDayGames = {
+      ...player,
+      results: [
+        player.results[0],
+        { ...player.results[1], scheduled: player.results[0].scheduled },
+      ],
+    };
+
+    expect(() =>
+      generatePlayerSection([playerWithSameDayGames, ...others]),
+    ).toThrow("has multiple games in the same column");
+  });
+});
+
+describe("findParticipantWithSameDayGames", () => {
+  const createGame = (
+    whiteParticipantId: number,
+    blackParticipantId: number,
+    date: string,
+  ) => ({ whiteParticipantId, blackParticipantId, matchday: { date } });
+
+  it("should find a participant with multiple games on the same day", () => {
+    expect(
+      findParticipantWithSameDayGames([
+        createGame(1, 6, "2026-12-08"),
+        createGame(4, 10, "2026-12-08"),
+        createGame(3, 6, "2026-12-08"),
+      ]),
+    ).toEqual({ participantId: 6, date: "2026-12-08" });
+  });
+
+  it("should accept games of a participant on different days", () => {
+    expect(
+      findParticipantWithSameDayGames([
+        createGame(3, 6, "2026-12-08"),
+        createGame(4, 10, "2026-12-08"),
+        createGame(1, 6, "2026-12-11"),
+      ]),
+    ).toBeUndefined();
   });
 });
 
